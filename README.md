@@ -65,7 +65,33 @@ Requirements
 Limitations
 ===========
 - Do not use <code>foreach</code> / <code>Q_FOREACH</code> over an <code>OrderedMap</code>. It copies the whole map first, and Qt 6 warns about it. Use a range-based <code>for</code> loop.
-- OrderedMap currently does NOT support implicit sharing like other Qt containers. A deep-copy will be made whenever copying the container with either copy constructor or assignment operator.
+
+Copy behaviour
+==============
+<code>OrderedMap</code> does **not** use implicit sharing (copy-on-write). This is different from Qt containers like <code>QMap</code>, <code>QHash</code> and <code>QList</code>, and it is a design decision.
+
+- Every copy is a deep copy. The copy constructor and the copy assignment operator copy all entries, which takes **O(n)** time.
+- A copy is fully independent. A change to one map never affects the other.
+- Moving is cheap. The move constructor and the move assignment operator take **O(1)** time.
+
+To avoid copies you do not need:
+
+```C++
+// Pass and return by const reference
+void print(const OrderedMap<QString, int> &map);
+const OrderedMap<QString, int> &items() const { return m_items; }
+
+// Move a map you no longer need
+m_items = std::move(newItems);
+```
+
+In return, iterators and references are stable. An iterator, or a reference to a value, stays valid until its own entry is removed. It stays valid when you:
+
+- insert or remove other keys
+- insert the same key again (the entry moves to the end of the order)
+- move the map to another <code>OrderedMap</code>; the iterator then refers to the entry in the new map
+
+They become invalid when you remove that entry, call <code>clear()</code>, assign another map to the map by copy, or destroy the map. An <code>end()</code> iterator does not stay valid when the map is moved.
 
 Performance
 ===========
