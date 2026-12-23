@@ -38,7 +38,7 @@ jobs:
           qmake ../tests/functional/functional.pro ${{ matrix.qmake_args }}
           make -j"$(nproc)"
       - name: Run tests
-        run: ./build/functional
+        run: ./build/tst_orderedmap
 
   windows:
     name: Windows (MSVC, Qt 5.15)
@@ -59,7 +59,7 @@ jobs:
       - name: Run tests
         # QtTest output to stdout does not show in the job log, so use a file
         run: |
-          .\build\functional.exe -o results.txt,txt
+          .\build\tst_orderedmap.exe -o results.txt,txt
           $code = $LASTEXITCODE
           Get-Content results.txt
           if (-not (Select-String -Quiet -Pattern '^Totals:' results.txt)) { exit 1 }
