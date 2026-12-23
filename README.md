@@ -56,6 +56,21 @@ for (const QString &key : map.keys()) {
 // > "c-key" > 15
 ```
 
+Iterators
+=========
+<code>OrderedMap::iterator</code> and <code>OrderedMap::const_iterator</code> are standard bidirectional iterators, so the map works with the algorithms of the C++ standard library. Like the iterators of <code>QMap</code> and <code>QHash</code>, they point to the **value**. Use <code>it.key()</code> to get the key.
+
+```C++
+OrderedMap<QString, int> map;
+map["z-key"] = 10;
+map["a-key"] = 20;
+
+auto it = std::find(map.begin(), map.end(), 20);   // searches the values
+qDebug() << it.key();                              // "a-key"
+
+int total = std::accumulate(map.begin(), map.end(), 0);   // 30
+```
+
 Requirements
 ============
 - Qt 5.12 or newer, or Qt 6. The tests run in CI on Qt 5.12, 5.15, 6.2 and 6.4.

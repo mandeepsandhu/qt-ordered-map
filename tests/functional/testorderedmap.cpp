@@ -2,6 +2,9 @@
 #include <QString>
 #include <QDebug>
 
+#include <algorithm>
+#include <iterator>
+#include <numeric>
 #include <type_traits>
 
 #include "orderedmap.h"
@@ -45,6 +48,9 @@ private slots:
     void iterationOrderTest();
     void rangeForTest();
     void iteratorOperatorsTest();
+    void iteratorTraitsTest();
+    void iteratorArrowAndDecrementTest();
+    void stdAlgorithmsTest();
     void iteratorAndReferenceStabilityTest();
     void copyIsIndependentTest();
 };
@@ -909,6 +915,99 @@ void TestOrderedMap::copyIsIndependentTest()
     QCOMPARE(assigned.value(QString("a")), 1);
     QCOMPARE(int(copy.size()), 1);
     QCOMPARE(int(assigned.size()), 1);
+}
+
+void TestOrderedMap::iteratorTraitsTest()
+{
+    typedef std::iterator_traits<OrderedMap<int, QString>::iterator> Traits;
+    typedef std::iterator_traits<OrderedMap<int, QString>::const_iterator> ConstTraits;
+
+    QVERIFY((std::is_same<Traits::iterator_category, std::bidirectional_iterator_tag>::value));
+    QVERIFY((std::is_same<Traits::value_type, QString>::value));
+    QVERIFY((std::is_same<Traits::difference_type, std::ptrdiff_t>::value));
+    QVERIFY((std::is_same<Traits::pointer, QString *>::value));
+    QVERIFY((std::is_same<Traits::reference, QString &>::value));
+
+    QVERIFY((std::is_same<ConstTraits::iterator_category, std::bidirectional_iterator_tag>::value));
+    QVERIFY((std::is_same<ConstTraits::value_type, QString>::value));
+    QVERIFY((std::is_same<ConstTraits::difference_type, std::ptrdiff_t>::value));
+    QVERIFY((std::is_same<ConstTraits::pointer, const QString *>::value));
+    QVERIFY((std::is_same<ConstTraits::reference, const QString &>::value));
+}
+
+void TestOrderedMap::iteratorArrowAndDecrementTest()
+{
+    OrderedMap<int, QString> om;
+    om.insert(1, QString("one"));
+    om.insert(2, QString("three"));
+
+    OrderedMap<int, QString>::iterator it = om.begin();
+    QCOMPARE(int(it->size()), 3);
+    it->append(QString("!"));
+    QCOMPARE(om.value(1), QString("one!"));
+
+    // Prefix decrement returns the iterator itself, like prefix increment
+    it = om.end();
+    QVERIFY(&(--it) == &it);
+    QCOMPARE(it.key(), 2);
+    QCOMPARE((--it).key(), 1);
+    QVERIFY(it == om.begin());
+
+    const OrderedMap<int, QString> &constOm = om;
+    OrderedMap<int, QString>::const_iterator cit = constOm.begin();
+    QCOMPARE(int(cit->size()), 4);
+
+    cit = constOm.end();
+    QVERIFY(&(--cit) == &cit);
+    QCOMPARE(cit.key(), 2);
+    QCOMPARE((--cit).key(), 1);
+    QVERIFY(cit == constOm.begin());
+}
+
+static bool isEven(int value)
+{
+    return value % 2 == 0;
+}
+
+void TestOrderedMap::stdAlgorithmsTest()
+{
+    OrderedMap<QString, int> om;
+    om.insert(QString("c"), 3);
+    om.insert(QString("a"), 1);
+    om.insert(QString("d"), 4);
+    om.insert(QString("b"), 2);
+    const OrderedMap<QString, int> &constOm = om;
+
+    // The algorithms see the values, in insertion order
+    QCOMPARE(int(std::distance(om.begin(), om.end())), 4);
+    QCOMPARE(int(std::distance(constOm.begin(), constOm.end())), 4);
+    QCOMPARE(std::accumulate(constOm.begin(), constOm.end(), 0), 10);
+    QCOMPARE(int(std::count_if(constOm.begin(), constOm.end(), isEven)), 2);
+    QVERIFY(std::any_of(constOm.begin(), constOm.end(), isEven));
+    QVERIFY(!std::all_of(constOm.begin(), constOm.end(), isEven));
+
+    OrderedMap<QString, int>::const_iterator found = std::find(constOm.begin(), constOm.end(), 4);
+    QVERIFY(found != constOm.end());
+    QCOMPARE(found.key(), QString("d"));
+    QVERIFY(std::find(constOm.begin(), constOm.end(), 5) == constOm.end());
+
+    OrderedMap<QString, int>::iterator firstEven = std::find_if(om.begin(), om.end(), isEven);
+    QCOMPARE(firstEven.key(), QString("d"));
+    QCOMPARE(std::next(firstEven).key(), QString("b"));
+    QCOMPARE(std::prev(firstEven).key(), QString("a"));
+
+    // Algorithms can write values through the non-const iterator
+    std::replace(om.begin(), om.end(), 4, 40);
+    QCOMPARE(om.value(QString("d")), 40);
+    QCOMPARE(om.keys(), QList<QString>() << "c" << "a" << "d" << "b");
+
+    // Walk from the newest entry to the oldest
+    typedef std::reverse_iterator<OrderedMap<QString, int>::const_iterator> ReverseIterator;
+    QList<int> reversed;
+    for (ReverseIterator rit(constOm.end()); rit != ReverseIterator(constOm.begin()); ++rit) {
+        reversed.append(*rit);
+    }
+    QCOMPARE(reversed, QList<int>() << 2 << 40 << 1 << 3);
 }
 
 QTEST_MAIN(TestOrderedMap)
