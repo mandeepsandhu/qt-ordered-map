@@ -7,7 +7,7 @@ template <typename Key, typename T>
 class LruCache
 {
 public:
-    LruCache() {}
+    LruCache() : cap_(0) {}
     LruCache(int capacity) : cap_(capacity) {}
 
     int capacity() const {

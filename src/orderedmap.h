@@ -639,6 +639,9 @@ typename OrderedMap<Key, Value>::const_iterator OrderedMap<Key, Value>::end() co
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::erase(iterator pos)
 {
+    if (pos.qllIter == insertOrder.end()) {
+        return pos;
+    }
     OMHashIterator hit = data.find(*(pos.qllIter));
     if (hit == data.end()) {
         return pos;
