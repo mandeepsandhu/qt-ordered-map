@@ -1,0 +1,66 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Qt 5.15
+            image: ubuntu:22.04
+            qmake_args: ""
+          - name: Qt 5.15, AddressSanitizer
+            image: ubuntu:22.04
+            qmake_args: CONFIG+=sanitizer CONFIG+=sanitize_address CONFIG+=debug
+          - name: Qt 5.12
+            image: ubuntu:20.04
+            qmake_args: ""
+    steps:
+      - name: Install Qt
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y g++ make qtbase5-dev qt5-qmake
+      - uses: actions/checkout@v7
+      - name: Build tests
+        run: |
+          mkdir -p build && cd build
+          qmake ../tests/functional/functional.pro ${{ matrix.qmake_args }}
+          make -j"$(nproc)"
+      - name: Run tests
+        run: ./build/functional
+
+  windows:
+    name: Windows (MSVC, Qt 5.15)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 5.15.2
+          arch: win64_msvc2019_64
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build tests
+        run: |
+          mkdir build
+          cd build
+          qmake ../tests/functional/functional.pro CONFIG+=console CONFIG+=release CONFIG-=debug_and_release
+          nmake
+      - name: Run tests
+        # QtTest output to stdout does not show in the job log, so use a file
+        run: |
+          .\build\functional.exe -o results.txt,txt
+          $code = $LASTEXITCODE
+          Get-Content results.txt
+          if (-not (Select-String -Quiet -Pattern '^Totals:' results.txt)) { exit 1 }
+          exit $code
