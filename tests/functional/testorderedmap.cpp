@@ -39,6 +39,7 @@ private slots:
     void endTest();
     void findTest();
     void eraseTest();
+    void eraseEndTest();
     void iterationOrderTest();
     void foreachTest();
     void iteratorOperatorsTest();
@@ -562,6 +563,20 @@ void TestOrderedMap::eraseTest()
 
     QVERIFY(!om.contains(1));
     QVERIFY(it == om.end());
+}
+
+void TestOrderedMap::eraseEndTest()
+{
+    OrderedMap<int, int> om;
+
+    QVERIFY(om.erase(om.end()) == om.end());
+    QVERIFY(om.isEmpty());
+
+    om.insert(2,2);
+    om.insert(1,1);
+
+    QVERIFY(om.erase(om.end()) == om.end());
+    QCOMPARE(om.keys(), QList<int>() << 2 << 1);
 }
 
 void TestOrderedMap::iterationOrderTest()
