@@ -2,6 +2,8 @@
 #include <QString>
 #include <QDebug>
 
+#include <type_traits>
+
 #include "orderedmap.h"
 
 class TestOrderedMap: public QObject
@@ -10,11 +12,10 @@ class TestOrderedMap: public QObject
 
 private slots:
 
-#ifdef Q_COMPILER_INITIALIZER_LISTS
     void initializerListCtorTest();
-#endif
     void containsTest();
     void clearSizeCountTest();
+    void sizeTypeTest();
     void emptyAndIsEmptyTest();
     void removeTest();
     void orderTest();
@@ -24,12 +25,10 @@ private slots:
     void singleKeyMultipleValuesTest();
     void copyConstructorTest();
     void opAssignTest();
-#if (QT_VERSION >= 0x050200)
     void moveConstructorTest();
     void opMoveAssignTest();
     void moveAssignFromNamedMapTest();
     void iteratorsAfterMoveTest();
-#endif
     void opEqualityTest();
     void opInequalityTest();
     void equalMapsWithDifferentHistoryTest();
@@ -44,11 +43,10 @@ private slots:
     void eraseTest();
     void eraseEndTest();
     void iterationOrderTest();
-    void foreachTest();
+    void rangeForTest();
     void iteratorOperatorsTest();
 };
 
-#ifdef Q_COMPILER_INITIALIZER_LISTS
 void TestOrderedMap::initializerListCtorTest()
 {
     OrderedMap<int, QString> om = {std::make_pair<int, QString>(0, QString("0")),
@@ -59,7 +57,6 @@ void TestOrderedMap::initializerListCtorTest()
     QVERIFY(om.value(1) == QString("1"));
 
 }
-#endif
 
 void TestOrderedMap::containsTest()
 {
@@ -92,6 +89,16 @@ void TestOrderedMap::clearSizeCountTest()
 
     QVERIFY(om.size() == 0);
     QVERIFY(om.count() == 0);
+}
+
+void TestOrderedMap::sizeTypeTest()
+{
+    typedef OrderedMap<int, int> Map;
+    typedef QHash<int, int> Hash;
+
+    QVERIFY((std::is_same<Map::size_type, Hash::size_type>::value));
+    QVERIFY((std::is_same<decltype(Map().size()), decltype(Hash().size())>::value));
+    QVERIFY((std::is_same<decltype(Map().count()), decltype(Hash().count())>::value));
 }
 
 void TestOrderedMap::emptyAndIsEmptyTest()
@@ -147,7 +154,7 @@ void TestOrderedMap::orderTest()
 
     int ans[] = {0, 5, 6};
     int i = 0;
-    foreach (int k, om.keys()) {
+    for (int k : om.keys()) {
         QVERIFY(k == ans[i++]);
     }
 
@@ -158,7 +165,7 @@ void TestOrderedMap::orderTest()
     int ans2[] = {2, 1};
     i = 0;
 
-    foreach (int k, om2.keys()) {
+    for (int k : om2.keys()) {
         QVERIFY(k == ans2[i++]);
     }
 }
@@ -213,7 +220,7 @@ void TestOrderedMap::valuesTest()
     int ans[] = {3, 1, 5, 6};
     int i = 0;
 
-    foreach (int v, om.values()) {
+    for (int v : om.values()) {
         QVERIFY(v == ans[i++]);
     }
 }
@@ -290,16 +297,15 @@ void TestOrderedMap::copyConstructorTest()
     int om2_ans[] = { 3, 5};
 
     int i = 0;
-    foreach (int v, om1.values()) {
+    for (int v : om1.values()) {
         QVERIFY(v == om1_ans[i++]);
     }
     i = 0;
-    foreach (int v, om2.values()) {
+    for (int v : om2.values()) {
         QVERIFY(v == om2_ans[i++]);
     }
 }
 
-#if (QT_VERSION >= 0x050200)
 OrderedMap<int, int> genRValue()
 {
     OrderedMap<int, int> om1;
@@ -383,7 +389,6 @@ void TestOrderedMap::iteratorsAfterMoveTest()
     ++it;
     QCOMPARE(it.value(), QString("two"));
 }
-#endif
 
 void TestOrderedMap::opAssignTest()
 {
@@ -447,11 +452,11 @@ void TestOrderedMap::opAssignTest()
     int om2_ans[] = { 3, 5};
 
     int i = 0;
-    foreach (int v, om1.values()) {
+    for (int v : om1.values()) {
         QVERIFY(v == om1_ans[i++]);
     }
     i = 0;
-    foreach (int v, om2.values()) {
+    for (int v : om2.values()) {
         QVERIFY(v == om2_ans[i++]);
     }
 }
@@ -693,7 +698,7 @@ void TestOrderedMap::iterationOrderTest()
     }
 }
 
-void TestOrderedMap::foreachTest()
+void TestOrderedMap::rangeForTest()
 {
     OrderedMap<int, int> om;
     om.insert(3,3);
@@ -703,7 +708,7 @@ void TestOrderedMap::foreachTest()
     int ans[] = {3, 2, 1};
 
     int counter = 0;
-    foreach (int value, om) {
+    for (int value : om) {
         QVERIFY(value == ans[counter]);
         counter++;
     }

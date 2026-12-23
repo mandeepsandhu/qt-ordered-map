@@ -19,30 +19,46 @@ jobs:
         include:
           - name: Qt 5.15
             image: ubuntu:22.04
+            packages: qtbase5-dev qt5-qmake
+            qmake: qmake
             qmake_args: ""
           - name: Qt 5.15, AddressSanitizer
             image: ubuntu:22.04
+            packages: qtbase5-dev qt5-qmake
+            qmake: qmake
             qmake_args: CONFIG+=sanitizer CONFIG+=sanitize_address CONFIG+=debug
           - name: Qt 5.12
             image: ubuntu:20.04
+            packages: qtbase5-dev qt5-qmake
+            qmake: qmake
+            qmake_args: ""
+          - name: Qt 6.4
+            image: ubuntu:24.04
+            packages: qt6-base-dev qmake6
+            qmake: qmake6
+            qmake_args: ""
+          - name: Qt 6.2
+            image: ubuntu:22.04
+            packages: qt6-base-dev qmake6
+            qmake: qmake6
             qmake_args: ""
     steps:
       - name: Install Qt
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y g++ make qtbase5-dev qt5-qmake
+          DEBIAN_FRONTEND=noninteractive apt-get install -y g++ make ${{ matrix.packages }}
       - uses: actions/checkout@v7
       - name: Build tests
         run: |
           mkdir -p build && cd build
-          qmake ../tests/functional/functional.pro ${{ matrix.qmake_args }}
+          ${{ matrix.qmake }} ../tests/functional/functional.pro ${{ matrix.qmake_args }}
           make -j"$(nproc)"
       - name: Run tests
         run: ./build/tst_orderedmap
       - name: Build benchmark
         run: |
           mkdir -p build-bench && cd build-bench
-          qmake ../tests/performance/performance.pro ${{ matrix.qmake_args }}
+          ${{ matrix.qmake }} ../tests/performance/performance.pro ${{ matrix.qmake_args }}
           make -j"$(nproc)"
       - name: Run benchmark
         # Timings are for reading only. Under AddressSanitizer they mean nothing.

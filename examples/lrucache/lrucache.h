@@ -28,7 +28,7 @@ public:
         entries.clear();
     }
 
-    int size() const {
+    typename OrderedMap<Key, T>::size_type size() const {
         return entries.size();
     }
 

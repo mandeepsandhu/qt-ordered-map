@@ -42,13 +42,10 @@
 #include <QHash>
 #include <QList>
 
+#include <initializer_list>
 #include <iterator>
 #include <list>
 #include <utility>
-
-#ifdef Q_COMPILER_INITIALIZER_LISTS
-#include <initializer_list>
-#endif
 
 /* Entries (key and value) live in a linked list, in insertion order.
  * A hash maps each key to its list node, for lookup by key.
@@ -72,23 +69,26 @@ public:
     typedef typename OrderedMap<Key, Value>::iterator Iterator;
     typedef typename OrderedMap<Key, Value>::const_iterator ConstIterator;
 
+    // Same size type as the Qt containers: int in Qt 5, qsizetype in Qt 6
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    typedef qsizetype size_type;
+#else
+    typedef int size_type;
+#endif
+
     explicit OrderedMap();
 
-#ifdef Q_COMPILER_INITIALIZER_LISTS
     OrderedMap(std::initializer_list<std::pair<Key,Value> > list);
-#endif
 
     OrderedMap(const OrderedMap<Key, Value>& other);
 
-#ifdef Q_COMPILER_RVALUE_REFS
     OrderedMap(OrderedMap<Key, Value>&& other);
-#endif
 
     void clear();
 
     bool contains(const Key &key) const;
 
-    int count() const;
+    size_type count() const;
 
     bool empty() const;
 
@@ -100,7 +100,7 @@ public:
 
     int remove(const Key &key);
 
-    int size() const;
+    size_type size() const;
 
     Value take(const Key &key);
 
@@ -112,9 +112,7 @@ public:
 
     OrderedMap<Key, Value> & operator=(const OrderedMap<Key, Value>& other);
 
-#ifdef Q_COMPILER_RVALUE_REFS
     OrderedMap<Key, Value> & operator=(OrderedMap<Key, Value>&& other);
-#endif
 
     bool operator==(const OrderedMap<Key, Value> &other) const;
 
@@ -328,7 +326,6 @@ private:
 template <typename Key, typename Value>
 OrderedMap<Key, Value>::OrderedMap() {}
 
-#ifdef Q_COMPILER_INITIALIZER_LISTS
 template<typename Key, typename Value>
 OrderedMap<Key, Value>::OrderedMap(std::initializer_list<std::pair<Key, Value> > list)
 {
@@ -336,7 +333,6 @@ OrderedMap<Key, Value>::OrderedMap(std::initializer_list<std::pair<Key, Value> >
     for (const_initlist_iter it = list.begin(); it != list.end(); ++it)
         insert(it->first, it->second);
 }
-#endif
 
 
 template <typename Key, typename Value>
@@ -346,7 +342,6 @@ OrderedMap<Key, Value>::OrderedMap(const OrderedMap<Key, Value>& other) :
     rebuildIndex();
 }
 
-#ifdef Q_COMPILER_RVALUE_REFS
 // Moving a std::list keeps iterators to its nodes valid, so the index stays correct.
 // The moved-from index is cleared in case QHash's move left entries behind.
 template <typename Key, typename Value>
@@ -356,7 +351,6 @@ OrderedMap<Key, Value>::OrderedMap(OrderedMap<Key, Value>&& other) :
 {
     other.index.clear();
 }
-#endif
 
 template <typename Key, typename Value>
 void OrderedMap<Key, Value>::clear()
@@ -372,7 +366,7 @@ bool OrderedMap<Key, Value>::contains(const Key &key) const
 }
 
 template <typename Key, typename Value>
-int OrderedMap<Key, Value>::count() const
+typename OrderedMap<Key, Value>::size_type OrderedMap<Key, Value>::count() const
 {
     return index.count();
 }
@@ -431,7 +425,7 @@ int OrderedMap<Key, Value>::remove(const Key &key)
 }
 
 template<typename Key, typename Value>
-int OrderedMap<Key, Value>::size() const
+typename OrderedMap<Key, Value>::size_type OrderedMap<Key, Value>::size() const
 {
     return index.size();
 }
@@ -440,7 +434,7 @@ template<typename Key, typename Value>
 void OrderedMap<Key, Value>::rebuildIndex()
 {
     index.clear();
-    index.reserve(int(entries.size()));
+    index.reserve(size_type(entries.size()));
     for (EntryIterator it = entries.begin(); it != entries.end(); ++it) {
         index.insert(it->first, it);
     }
@@ -500,7 +494,6 @@ OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(const OrderedMap<Key,
     return *this;
 }
 
-#ifdef Q_COMPILER_RVALUE_REFS
 template <typename Key, typename Value>
 OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(OrderedMap<Key, Value>&& other)
 {
@@ -511,7 +504,6 @@ OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(OrderedMap<Key, Value
     }
     return *this;
 }
-#endif
 
 template <typename Key, typename Value>
 bool OrderedMap<Key, Value>::operator==(const OrderedMap<Key, Value> &other) const
