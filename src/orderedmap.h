@@ -74,6 +74,9 @@ public:
     typedef std::reverse_iterator<iterator> reverse_iterator;
     typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
 
+    typedef Key key_type;
+    typedef Value mapped_type;
+
     // Same size type as the Qt containers: int in Qt 5, qsizetype in Qt 6
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     typedef qsizetype size_type;
