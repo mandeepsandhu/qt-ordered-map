@@ -70,6 +70,10 @@ public:
     typedef typename OrderedMap<Key, Value>::iterator Iterator;
     typedef typename OrderedMap<Key, Value>::const_iterator ConstIterator;
 
+    // operator* gives the value. For the key use std::prev(rit.base()).key()
+    typedef std::reverse_iterator<iterator> reverse_iterator;
+    typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
+
     // Same size type as the Qt containers: int in Qt 5, qsizetype in Qt 6
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     typedef qsizetype size_type;
@@ -77,13 +81,13 @@ public:
     typedef int size_type;
 #endif
 
-    explicit OrderedMap();
+    OrderedMap();
 
     OrderedMap(std::initializer_list<std::pair<Key,Value> > list);
 
     OrderedMap(const OrderedMap<Key, Value>& other);
 
-    OrderedMap(OrderedMap<Key, Value>&& other);
+    OrderedMap(OrderedMap<Key, Value>&& other) noexcept;
 
     void clear();
 
@@ -113,7 +117,7 @@ public:
 
     OrderedMap<Key, Value> & operator=(const OrderedMap<Key, Value>& other);
 
-    OrderedMap<Key, Value> & operator=(OrderedMap<Key, Value>&& other);
+    OrderedMap<Key, Value> & operator=(OrderedMap<Key, Value>&& other) noexcept;
 
     bool operator==(const OrderedMap<Key, Value> &other) const;
 
@@ -131,7 +135,17 @@ public:
 
     const_iterator end() const;
 
+    reverse_iterator rbegin();
+
+    const_reverse_iterator rbegin() const;
+
+    reverse_iterator rend();
+
+    const_reverse_iterator rend() const;
+
     iterator erase(iterator pos);
+
+    iterator erase(const_iterator pos);
 
     iterator find(const Key& key);
 
@@ -236,12 +250,23 @@ public:
         {
             return (entryIter != other.entryIter);
         }
+
+        bool operator ==(const const_iterator &other) const
+        {
+            return (const_iterator(*this) == other);
+        }
+
+        bool operator !=(const const_iterator &other) const
+        {
+            return (const_iterator(*this) != other);
+        }
     };
 
     class const_iterator
     {
 
         EntryConstIterator entryIter;
+        friend class OrderedMap;
 
     public:
         typedef std::bidirectional_iterator_tag iterator_category;
@@ -366,14 +391,12 @@ OrderedMap<Key, Value>::OrderedMap(const OrderedMap<Key, Value>& other) :
     rebuildIndex();
 }
 
-// Moving a std::list keeps iterators to its nodes valid, so the index stays correct.
-// The moved-from index is cleared in case QHash's move left entries behind.
+// Moving a std::list keeps iterators to its nodes valid, so the index stays correct
 template <typename Key, typename Value>
-OrderedMap<Key, Value>::OrderedMap(OrderedMap<Key, Value>&& other) :
+OrderedMap<Key, Value>::OrderedMap(OrderedMap<Key, Value>&& other) noexcept :
     entries(std::move(other.entries)),
     index(std::move(other.index))
 {
-    other.index.clear();
 }
 
 template <typename Key, typename Value>
@@ -519,7 +542,7 @@ OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(const OrderedMap<Key,
 }
 
 template <typename Key, typename Value>
-OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(OrderedMap<Key, Value>&& other)
+OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(OrderedMap<Key, Value>&& other) noexcept
 {
     if (this != &other) {
         // swap keeps the iterators stored in index paired with their list
@@ -586,10 +609,40 @@ typename OrderedMap<Key, Value>::const_iterator OrderedMap<Key, Value>::end() co
 }
 
 template <typename Key, typename Value>
+typename OrderedMap<Key, Value>::reverse_iterator OrderedMap<Key, Value>::rbegin()
+{
+    return reverse_iterator(end());
+}
+
+template <typename Key, typename Value>
+typename OrderedMap<Key, Value>::const_reverse_iterator OrderedMap<Key, Value>::rbegin() const
+{
+    return const_reverse_iterator(end());
+}
+
+template <typename Key, typename Value>
+typename OrderedMap<Key, Value>::reverse_iterator OrderedMap<Key, Value>::rend()
+{
+    return reverse_iterator(begin());
+}
+
+template <typename Key, typename Value>
+typename OrderedMap<Key, Value>::const_reverse_iterator OrderedMap<Key, Value>::rend() const
+{
+    return const_reverse_iterator(begin());
+}
+
+template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::erase(iterator pos)
 {
+    return erase(const_iterator(pos));
+}
+
+template <typename Key, typename Value>
+typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::erase(const_iterator pos)
+{
     if (pos.entryIter == entries.end()) {
-        return pos;
+        return end();
     }
     index.remove(pos.entryIter->first);
     return iterator(entries.erase(pos.entryIter));

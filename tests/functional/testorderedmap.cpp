@@ -6,6 +6,7 @@
 #include <iterator>
 #include <numeric>
 #include <type_traits>
+#include <vector>
 
 #include "orderedmap.h"
 
@@ -51,6 +52,12 @@ private slots:
     void iteratorTraitsTest();
     void iteratorArrowAndDecrementTest();
     void stdAlgorithmsTest();
+    void noexceptMoveTest();
+    void movedFromMapIsEmptyTest();
+    void emptyBracesTest();
+    void mixedIteratorComparisonTest();
+    void reverseIterationTest();
+    void eraseConstIteratorTest();
     void iteratorAndReferenceStabilityTest();
     void copyIsIndependentTest();
 };
@@ -1008,6 +1015,132 @@ void TestOrderedMap::stdAlgorithmsTest()
         reversed.append(*rit);
     }
     QCOMPARE(reversed, QList<int>() << 2 << 40 << 1 << 3);
+}
+
+void TestOrderedMap::noexceptMoveTest()
+{
+    typedef OrderedMap<int, QString> Map;
+
+    QVERIFY(std::is_nothrow_move_constructible<Map>::value);
+    QVERIFY(std::is_nothrow_move_assignable<Map>::value);
+
+    // A growing std::vector moves its maps only if the move cannot throw.
+    // A moved map keeps its list nodes, so this iterator stays valid.
+    std::vector<Map> maps(1);
+    maps[0].insert(1, QString("one"));
+    Map::iterator it = maps[0].begin();
+
+    for (int i = 0; i < 100; i++) {
+        maps.push_back(Map());
+    }
+
+    QCOMPARE(it.value(), QString("one"));
+    QVERIFY(it == maps[0].begin());
+}
+
+void TestOrderedMap::movedFromMapIsEmptyTest()
+{
+    OrderedMap<int, QString> source;
+    source.insert(1, QString("one"));
+
+    OrderedMap<int, QString> target(std::move(source));
+
+    QVERIFY(source.isEmpty());
+    QVERIFY(!source.contains(1));
+    QVERIFY(source.begin() == source.end());
+    QCOMPARE(int(target.size()), 1);
+
+    // The moved-from map must stay usable
+    source.insert(2, QString("two"));
+    QCOMPARE(source.keys(), QList<int>() << 2);
+    QCOMPARE(target.keys(), QList<int>() << 1);
+}
+
+static OrderedMap<int, int> makeEmptyMap()
+{
+    return {};
+}
+
+void TestOrderedMap::emptyBracesTest()
+{
+    OrderedMap<int, int> om = {};
+    QVERIFY(om.isEmpty());
+    QVERIFY(makeEmptyMap().isEmpty());
+
+    om.insert(1, 1);
+    om = {};
+    QVERIFY(om.isEmpty());
+}
+
+void TestOrderedMap::mixedIteratorComparisonTest()
+{
+    OrderedMap<int, int> om;
+    om.insert(1, 1);
+    om.insert(2, 2);
+    const OrderedMap<int, int> &constOm = om;
+
+    OrderedMap<int, int>::iterator it = om.begin();
+    OrderedMap<int, int>::const_iterator cit = constOm.begin();
+
+    QVERIFY(it == cit);
+    QVERIFY(cit == it);
+    QVERIFY(!(it != cit));
+    QVERIFY(!(cit != it));
+
+    ++cit;
+    QVERIFY(it != cit);
+    QVERIFY(cit != it);
+    QVERIFY(!(it == cit));
+    QVERIFY(!(cit == it));
+
+    QVERIFY(om.find(2) != constOm.end());
+    QVERIFY(om.end() == constOm.find(3));
+}
+
+void TestOrderedMap::reverseIterationTest()
+{
+    OrderedMap<QString, int> om;
+    om.insert(QString("c"), 3);
+    om.insert(QString("a"), 1);
+    om.insert(QString("b"), 2);
+    const OrderedMap<QString, int> &constOm = om;
+
+    QList<int> values;
+    for (OrderedMap<QString, int>::const_reverse_iterator rit = constOm.rbegin(); rit != constOm.rend(); ++rit) {
+        values.append(*rit);
+    }
+    QCOMPARE(values, QList<int>() << 2 << 1 << 3);
+
+    // base() is one step after the entry the reverse iterator refers to
+    QList<QString> keys;
+    for (OrderedMap<QString, int>::reverse_iterator rit = om.rbegin(); rit != om.rend(); ++rit) {
+        keys.append(std::prev(rit.base()).key());
+        *rit *= 10;
+    }
+    QCOMPARE(keys, QList<QString>() << "b" << "a" << "c");
+    QCOMPARE(om.values(), QList<int>() << 30 << 10 << 20);
+
+    OrderedMap<QString, int> empty;
+    QVERIFY(empty.rbegin() == empty.rend());
+}
+
+void TestOrderedMap::eraseConstIteratorTest()
+{
+    OrderedMap<int, int> om;
+    om.insert(3,3);
+    om.insert(2,2);
+    om.insert(1,1);
+    const OrderedMap<int, int> &constOm = om;
+
+    OrderedMap<int, int>::const_iterator cit = constOm.find(2);
+    OrderedMap<int, int>::iterator next = om.erase(cit);
+
+    QVERIFY(!om.contains(2));
+    QCOMPARE(next.key(), 1);
+    QCOMPARE(om.keys(), QList<int>() << 3 << 1);
+
+    QVERIFY(om.erase(constOm.end()) == om.end());
+    QCOMPARE(int(om.size()), 2);
 }
 
 QTEST_MAIN(TestOrderedMap)
