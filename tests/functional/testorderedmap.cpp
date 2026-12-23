@@ -28,13 +28,16 @@ private slots:
     void moveConstructorTest();
     void opMoveAssignTest();
     void moveAssignFromNamedMapTest();
+    void iteratorsAfterMoveTest();
 #endif
     void opEqualityTest();
     void opInequalityTest();
+    void equalMapsWithDifferentHistoryTest();
     void opSqrBracesTest();
 
     // Iterator tests
     void insertTest();
+    void insertKeyFromOwnIteratorTest();
     void beginTest();
     void endTest();
     void findTest();
@@ -357,6 +360,29 @@ void TestOrderedMap::moveAssignFromNamedMapTest()
     QCOMPARE(target.remove(2), 1);
     QCOMPARE(target.keys(), QList<int>() << 3 << 1);
 }
+
+void TestOrderedMap::iteratorsAfterMoveTest()
+{
+    OrderedMap<int, QString> source;
+    source.insert(1, QString("one"));
+    source.insert(2, QString("two"));
+    OrderedMap<int, QString>::Iterator it = source.begin();
+
+    OrderedMap<int, QString> moveConstructed(std::move(source));
+    QCOMPARE(it.key(), 1);
+    QCOMPARE(it.value(), QString("one"));
+
+    OrderedMap<int, QString> moveAssigned;
+    moveAssigned.insert(3, QString("three"));
+    moveAssigned = std::move(moveConstructed);
+    QCOMPARE(it.key(), 1);
+    QCOMPARE(it.value(), QString("one"));
+
+    it.value() = QString("uno");
+    QCOMPARE(moveAssigned.value(1), QString("uno"));
+    ++it;
+    QCOMPARE(it.value(), QString("two"));
+}
 #endif
 
 void TestOrderedMap::opAssignTest()
@@ -464,6 +490,51 @@ void TestOrderedMap::opInequalityTest()
     om2.insert(3,3);
 
     QVERIFY(om1 != om2);
+    QVERIFY(!(om1 == om2));
+
+    OrderedMap<int, int> om3, om4;
+    om3.insert(1,1);
+    om3.insert(2,2);
+
+    om4.insert(1,1);
+    om4.insert(2,3);
+
+    QVERIFY(om3 != om4);
+    QVERIFY(!(om3 == om4));
+
+    om4.insert(2,2);
+
+    QVERIFY(om3 == om4);
+    QVERIFY(!(om3 != om4));
+
+    om4.insert(3,3);
+
+    QVERIFY(om3 != om4);
+    QVERIFY(!(om3 == om4));
+}
+
+void TestOrderedMap::equalMapsWithDifferentHistoryTest()
+{
+    const int keyCount = 200;
+    OrderedMap<QString, int> om1, om2;
+
+    // om2's hash table grows large and shrinks again before the real keys go in
+    for (int i = 0; i < 5000; i++) {
+        om2.insert(QString("temp-%1").arg(i), i);
+    }
+    for (int i = 0; i < 5000; i++) {
+        om2.remove(QString("temp-%1").arg(i));
+    }
+
+    for (int i = 0; i < keyCount; i++) {
+        om1.insert(QString("key-%1").arg(i), i);
+        om2.insert(QString("key-%1").arg(i), i);
+    }
+
+    QCOMPARE(om1.keys(), om2.keys());
+    QCOMPARE(om1.values(), om2.values());
+    QVERIFY(om1 == om2);
+    QVERIFY(!(om1 != om2));
 }
 
 void TestOrderedMap::opSqrBracesTest()
@@ -500,6 +571,20 @@ void TestOrderedMap::insertTest()
 
     QVERIFY(it2.key() == 2);
     QVERIFY(it2.value() == QString::number(2));
+}
+
+void TestOrderedMap::insertKeyFromOwnIteratorTest()
+{
+    OrderedMap<QString, QString> om;
+    om.insert(QString("a"), QString("1"));
+    om.insert(QString("b"), QString("2"));
+
+    // key and value are references to data owned by the map itself
+    OrderedMap<QString, QString>::Iterator it = om.begin();
+    om.insert(it.key(), it.value());
+
+    QCOMPARE(om.keys(), QList<QString>() << "b" << "a");
+    QCOMPARE(om.value(QString("a")), QString("1"));
 }
 
 void TestOrderedMap::beginTest()
