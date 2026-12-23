@@ -1,11 +1,12 @@
 # Qt Ordered Map
 
+[![Qt 5.12+ and Qt 6](https://img.shields.io/badge/Qt-5.12%2B%20%7C%206-41CD52?logo=qt&logoColor=white)](#requirements)
 [![Github Issues](https://img.shields.io/github/issues/mandeepsandhu/qt-ordered-map.svg)](https://github.com/mandeepsandhu/qt-ordered-map/issues)
 [![Tests](https://github.com/mandeepsandhu/qt-ordered-map/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/mandeepsandhu/qt-ordered-map/actions/workflows/tests.yml)
 [![Average time to resolve an issue](http://isitmaintained.com/badge/resolution/mandeepsandhu/qt-ordered-map.svg)](http://isitmaintained.com/project/mandeepsandhu/qt-ordered-map
 "Average time to resolve an issue")
 
-A **Qt** based implementation of an *ordered map*.
+A **Qt** based implementation of an *ordered map*. It works with **Qt 5** (5.12 or newer) and **Qt 6**, and is a single header file.
 
 An ordered map stores key-value pairs according to the *insertion order* of the keys. It supports a sub-set of the **QMap** API, as certain APIs like <code>QMap::insertMulti()</code> etc do not make sense for an ordered map.
 
