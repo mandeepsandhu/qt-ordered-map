@@ -65,7 +65,7 @@ Limitations
 
 Performance
 ===========
-<code>OrderedMap</code> uses a hashtable (<code>QHash</code>) for storing the data and a map (<code>QLinkedList</code>) for storing the order of the keys.
+<code>OrderedMap</code> uses a hashtable (<code>QHash</code>) for storing the data and a linked list (<code>std::list</code>) for storing the order of the keys.
 
 <table border=2 cellspacing="2" cellpadding="5%">
 <tr>
