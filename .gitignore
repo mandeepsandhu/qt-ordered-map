@@ -26,7 +26,7 @@ moc_predefs.h
 # Tests & examples
 examples/lrucache/lrucache
 tests/functional/tst_orderedmap
-tests/performance/performance
+tests/performance/bench_orderedmap
 
 # vim
 *.swp

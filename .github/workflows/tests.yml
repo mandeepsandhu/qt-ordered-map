@@ -39,6 +39,15 @@ jobs:
           make -j"$(nproc)"
       - name: Run tests
         run: ./build/tst_orderedmap
+      - name: Build benchmark
+        run: |
+          mkdir -p build-bench && cd build-bench
+          qmake ../tests/performance/performance.pro ${{ matrix.qmake_args }}
+          make -j"$(nproc)"
+      - name: Run benchmark
+        # Timings are for reading only. Under AddressSanitizer they mean nothing.
+        if: ${{ !contains(matrix.name, 'AddressSanitizer') }}
+        run: ./build-bench/bench_orderedmap
 
   windows:
     name: Windows (MSVC, Qt 5.15)
@@ -63,4 +72,17 @@ jobs:
           $code = $LASTEXITCODE
           Get-Content results.txt
           if (-not (Select-String -Quiet -Pattern '^Totals:' results.txt)) { exit 1 }
+          exit $code
+      - name: Build benchmark
+        run: |
+          mkdir build-bench
+          cd build-bench
+          qmake ../tests/performance/performance.pro CONFIG+=console CONFIG+=release CONFIG-=debug_and_release
+          nmake
+      - name: Run benchmark
+        run: |
+          .\build-bench\bench_orderedmap.exe -o bench.txt,txt
+          $code = $LASTEXITCODE
+          Get-Content bench.txt
+          if (-not (Select-String -Quiet -Pattern '^Totals:' bench.txt)) { exit 1 }
           exit $code
