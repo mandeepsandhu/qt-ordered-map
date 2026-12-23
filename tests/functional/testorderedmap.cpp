@@ -20,6 +20,7 @@ private slots:
     void containsTest();
     void clearSizeCountTest();
     void sizeTypeTest();
+    void keyAndMappedTypeTest();
     void emptyAndIsEmptyTest();
     void removeTest();
     void orderTest();
@@ -114,6 +115,16 @@ void TestOrderedMap::sizeTypeTest()
     QVERIFY((std::is_same<Map::size_type, Hash::size_type>::value));
     QVERIFY((std::is_same<decltype(Map().size()), decltype(Hash().size())>::value));
     QVERIFY((std::is_same<decltype(Map().count()), decltype(Hash().count())>::value));
+}
+
+void TestOrderedMap::keyAndMappedTypeTest()
+{
+    typedef OrderedMap<QString, int> Map;
+
+    QVERIFY((std::is_same<Map::key_type, QString>::value));
+    QVERIFY((std::is_same<Map::mapped_type, int>::value));
+    QVERIFY((std::is_same<Map::key_type, QHash<QString, int>::key_type>::value));
+    QVERIFY((std::is_same<Map::mapped_type, QHash<QString, int>::mapped_type>::value));
 }
 
 void TestOrderedMap::emptyAndIsEmptyTest()

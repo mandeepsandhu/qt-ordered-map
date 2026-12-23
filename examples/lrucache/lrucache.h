@@ -8,7 +8,7 @@ class LruCache
 {
 public:
     LruCache() : cap_(0) {}
-    LruCache(int capacity) : cap_(capacity) {}
+    explicit LruCache(int capacity) : cap_(capacity) {}
 
     int capacity() const {
         return cap_;
@@ -16,11 +16,8 @@ public:
 
     void setCapacity(int capacity) {
         cap_ = capacity;
-        if (capacity < entries.size()) {
-            typename OrderedMap<Key, T>::Iterator it = entries.begin();
-            while (entries.size() > capacity) {
-                it = entries.erase(it);
-            }
+        while (entries.size() > cap_) {
+            entries.erase(entries.begin());
         }
     }
 
@@ -32,11 +29,11 @@ public:
         return entries.size();
     }
 
-    bool contains(Key key) const {
+    bool contains(const Key &key) const {
         return entries.contains(key);
     }
 
-    void insert(Key key, T value) {
+    void insert(const Key &key, const T &value) {
         entries.insert(key, value);
 
         if (entries.size() > cap_) {
@@ -44,16 +41,18 @@ public:
         }
     }
 
-    T value(Key key) {
-        T value = entries.value(key);
-        if (entries.contains(key)) {
-            // Refresh entry
-            entries.insert(key, value);
+    T value(const Key &key) {
+        typename OrderedMap<Key, T>::iterator it = entries.find(key);
+        if (it == entries.end()) {
+            return T();
         }
+        T value = it.value();
+        // Inserting an existing key moves its entry to the end, which marks it as most recently used
+        entries.insert(key, value);
         return value;
     }
 
-    void remove(Key key) {
+    void remove(const Key &key) {
         entries.remove(key);
     }
 
