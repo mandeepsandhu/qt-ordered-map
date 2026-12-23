@@ -93,3 +93,17 @@ Performance
 </tr>
 </table>
 
+Benchmark
+---------
+<code>tests/performance</code> has a QtTest benchmark that times <code>OrderedMap</code> next to <code>QHash</code> and <code>QMap</code>:
+
+```sh
+mkdir build-bench && cd build-bench
+qmake ../tests/performance/performance.pro
+make
+./bench_orderedmap                      # all benchmarks
+./bench_orderedmap iterate_OrderedMap   # only one
+```
+
+CI builds and runs the benchmark and prints the timings in the job log. It does not fail on slow timings.
+
