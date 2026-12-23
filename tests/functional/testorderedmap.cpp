@@ -27,6 +27,7 @@ private slots:
 #if (QT_VERSION >= 0x050200)
     void moveConstructorTest();
     void opMoveAssignTest();
+    void moveAssignFromNamedMapTest();
 #endif
     void opEqualityTest();
     void opInequalityTest();
@@ -339,6 +340,21 @@ void TestOrderedMap::opMoveAssignTest()
     QVERIFY(om2.value(3) == 3);
     QVERIFY(om2.value(2) == 0); // default constructed value
     QVERIFY(om2.value(1) == 1);
+}
+
+void TestOrderedMap::moveAssignFromNamedMapTest()
+{
+    OrderedMap<int, int> *source = new OrderedMap<int, int>(genRValue());
+    OrderedMap<int, int> target;
+    target = std::move(*source);
+
+    // the moved-from map must stay usable
+    source->insert(4, 4);
+    source->remove(4);
+    delete source;
+
+    QCOMPARE(target.remove(2), 1);
+    QCOMPARE(target.keys(), QList<int>() << 3 << 1);
 }
 #endif
 

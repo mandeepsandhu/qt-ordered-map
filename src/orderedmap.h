@@ -40,9 +40,12 @@
 
 #include <QtGlobal>
 #include <QHash>
-#include <QLinkedList>
 #include <QList>
 #include <QPair>
+
+#include <iterator>
+#include <list>
+#include <utility>
 
 #ifdef Q_COMPILER_INITIALIZER_LISTS
 #include <initializer_list>
@@ -185,7 +188,7 @@ public:
         iterator operator+(int i) const
         {
             QllIterator q = qllIter;
-            q += i;
+            std::advance(q, i);
 
             return iterator(q, data);
         }
@@ -197,13 +200,13 @@ public:
 
         iterator& operator+=(int i)
         {
-            qllIter += i;
+            std::advance(qllIter, i);
             return *this;
         }
 
         iterator& operator-=(int i)
         {
-            qllIter -= i;
+            std::advance(qllIter, -i);
             return *this;
         }
 
@@ -279,7 +282,7 @@ public:
         const_iterator operator+(int i) const
         {
             QllConstIterator q = qllConstIter;
-            q += i;
+            std::advance(q, i);
 
             return const_iterator(q, data);
         }
@@ -291,13 +294,13 @@ public:
 
         const_iterator& operator+=(int i)
         {
-            qllConstIter += i;
+            std::advance(qllConstIter, i);
             return *this;
         }
 
         const_iterator& operator-=(int i)
         {
-            qllConstIter -= i;
+            std::advance(qllConstIter, -i);
             return *this;
         }
 
@@ -548,7 +551,7 @@ template <typename Key, typename Value>
 QList<Value> OrderedMap<Key, Value>::values() const
 {
     QList<Value> values;
-    foreach (const Key &key, insertOrder.toStdList()) {
+    foreach (const Key &key, insertOrder) {
         OMHashValue v = data.value(key);
         values.append(v.first);
     }
@@ -569,8 +572,9 @@ template <typename Key, typename Value>
 OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(OrderedMap<Key, Value>&& other)
 {
     if (this != &other) {
-        data = other.data;
-        insertOrder = other.insertOrder;
+        // swap keeps the iterators stored in data paired with their list
+        data.swap(other.data);
+        insertOrder.swap(other.insertOrder);
     }
     return *this;
 }
