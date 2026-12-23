@@ -74,12 +74,21 @@ jobs:
         with:
           version: 5.15.2
           arch: win64_msvc2019_64
-      - uses: ilammy/msvc-dev-cmd@v1
-      - name: Build tests
+      - name: Find MSVC
+        # vswhere is Microsoft's tool to locate Visual Studio, preinstalled on the runner.
+        # vcvars64.bat puts cl and nmake on the PATH, but only for the step that calls it.
         run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { Write-Error "Visual Studio with the C++ tools was not found"; exit 1 }
+          "VCVARS=$vs\VC\Auxiliary\Build\vcvars64.bat" >> $env:GITHUB_ENV
+      - name: Build tests
+        shell: cmd
+        run: |
+          call "%VCVARS%" || exit /b 1
           mkdir build
           cd build
-          qmake ../tests/functional/functional.pro CONFIG+=console CONFIG+=release CONFIG-=debug_and_release
+          qmake ../tests/functional/functional.pro CONFIG+=console CONFIG+=release CONFIG-=debug_and_release || exit /b 1
           nmake
       - name: Run tests
         # QtTest output to stdout does not show in the job log, so use a file
@@ -90,10 +99,12 @@ jobs:
           if (-not (Select-String -Quiet -Pattern '^Totals:' results.txt)) { exit 1 }
           exit $code
       - name: Build benchmark
+        shell: cmd
         run: |
+          call "%VCVARS%" || exit /b 1
           mkdir build-bench
           cd build-bench
-          qmake ../tests/performance/performance.pro CONFIG+=console CONFIG+=release CONFIG-=debug_and_release
+          qmake ../tests/performance/performance.pro CONFIG+=console CONFIG+=release CONFIG-=debug_and_release || exit /b 1
           nmake
       - name: Run benchmark
         run: |
