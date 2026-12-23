@@ -41,7 +41,6 @@
 #include <QtGlobal>
 #include <QHash>
 #include <QList>
-#include <QPair>
 
 #include <iterator>
 #include <list>
@@ -51,32 +50,19 @@
 #include <initializer_list>
 #endif
 
-template <typename Key> inline bool oMHashEqualToKey(const Key &key1, const Key &key2)
-{
-    // Key type must provide '==' operator
-    return key1 == key2;
-}
-
-template <typename Ptr> inline bool oMHashEqualToKey(Ptr *key1, Ptr *key2)
-{
-    Q_ASSERT(sizeof(quintptr) == sizeof(Ptr *));
-    return quintptr(key1) == quintptr(key2);
-}
-
-template <typename Ptr> inline bool oMHashEqualToKey(const Ptr *key1, const Ptr *key2)
-{
-    Q_ASSERT(sizeof(quintptr) == sizeof(const Ptr *));
-    return quintptr(key1) == quintptr(key2);
-}
-
+/* Entries (key and value) live in a linked list, in insertion order.
+ * A hash maps each key to its list node, for lookup by key.
+ */
 template <typename Key, typename Value>
 class OrderedMap
 {
-    class OMHash;
-
-    typedef typename std::list<Key>::iterator QllIterator;
-    typedef typename std::list<Key>::const_iterator QllConstIterator;
-    typedef QPair<Value, QllIterator> OMHashValue;
+    typedef std::pair<Key, Value> Entry;
+    typedef std::list<Entry> EntryList;
+    typedef typename EntryList::iterator EntryIterator;
+    typedef typename EntryList::const_iterator EntryConstIterator;
+    typedef QHash<Key, EntryIterator> Index;
+    typedef typename Index::iterator IndexIterator;
+    typedef typename Index::const_iterator IndexConstIterator;
 
 public:
 
@@ -154,27 +140,24 @@ public:
 
     class iterator
     {
-        QllIterator qllIter;
-        OMHash *data;
+        EntryIterator entryIter;
         friend class const_iterator;
         friend class OrderedMap;
 
     public:
-        iterator() : data(NULL) {}
+        iterator() {}
 
-        iterator(const QllIterator &qllIter, OMHash *data) :
-            qllIter(qllIter), data(data) {}
+        explicit iterator(const EntryIterator &entryIter) :
+            entryIter(entryIter) {}
 
         const Key & key() const
         {
-            return *qllIter;
+            return entryIter->first;
         }
 
         Value & value() const
         {
-            OMHashIterator hit = data->find(*qllIter);
-            OMHashValue &pair = hit.value();
-            return pair.first;
+            return entryIter->second;
         }
 
         Value & operator*() const
@@ -184,10 +167,10 @@ public:
 
         iterator operator+(int i) const
         {
-            QllIterator q = qllIter;
-            std::advance(q, i);
+            EntryIterator e = entryIter;
+            std::advance(e, i);
 
-            return iterator(q, data);
+            return iterator(e);
         }
 
         iterator operator-(int i) const
@@ -197,78 +180,75 @@ public:
 
         iterator& operator+=(int i)
         {
-            std::advance(qllIter, i);
+            std::advance(entryIter, i);
             return *this;
         }
 
         iterator& operator-=(int i)
         {
-            std::advance(qllIter, -i);
+            std::advance(entryIter, -i);
             return *this;
         }
 
         iterator& operator++()
         {
-            ++qllIter;
+            ++entryIter;
             return *this;
         }
 
         iterator operator++(int)
         {
             iterator it = *this;
-            qllIter++;
+            entryIter++;
             return it;
         }
 
         iterator operator--()
         {
-            --qllIter;
+            --entryIter;
             return *this;
         }
 
         iterator operator--(int)
         {
             iterator it = *this;
-            qllIter--;
+            entryIter--;
             return it;
         }
 
         bool operator ==(const iterator &other) const
         {
-            return (qllIter == other.qllIter);
+            return (entryIter == other.entryIter);
         }
 
         bool operator !=(const iterator &other) const
         {
-            return (qllIter != other.qllIter);
+            return (entryIter != other.entryIter);
         }
     };
 
     class const_iterator
     {
 
-        QllConstIterator qllConstIter;
-        const OMHash *data;
+        EntryConstIterator entryIter;
 
     public:
-        const_iterator() : data(NULL) {}
+        const_iterator() {}
 
         const_iterator(const iterator &i) :
-            qllConstIter(i.qllIter), data(i.data) {}
+            entryIter(i.entryIter) {}
 
-        const_iterator(const QllConstIterator &qllConstIter, const OMHash* data) :
-            qllConstIter(qllConstIter), data(data) {}
+        explicit const_iterator(const EntryConstIterator &entryIter) :
+            entryIter(entryIter) {}
 
         const Key & key() const
         {
-            return *qllConstIter;
+            return entryIter->first;
         }
 
         const Value & value() const
         {
-            OMHashConstIterator hit = data->find(*qllConstIter);
-            const OMHashValue &pair = hit.value();
-            return pair.first;
+            return entryIter->second;
         }
 
         const Value & operator*() const
@@ -278,10 +258,10 @@ public:
 
         const_iterator operator+(int i) const
         {
-            QllConstIterator q = qllConstIter;
-            std::advance(q, i);
+            EntryConstIterator e = entryIter;
+            std::advance(e, i);
 
-            return const_iterator(q, data);
+            return const_iterator(e);
         }
 
         const_iterator operator-(int i) const
@@ -291,93 +271,58 @@ public:
 
         const_iterator& operator+=(int i)
         {
-            std::advance(qllConstIter, i);
+            std::advance(entryIter, i);
             return *this;
         }
 
         const_iterator& operator-=(int i)
         {
-            std::advance(qllConstIter, -i);
+            std::advance(entryIter, -i);
             return *this;
         }
 
         const_iterator& operator++()
         {
-            ++qllConstIter;
+            ++entryIter;
             return *this;
         }
 
         const_iterator operator++(int)
         {
             const_iterator it = *this;
-            qllConstIter++;
+            entryIter++;
             return it;
         }
 
         const_iterator operator--()
         {
-            --qllConstIter;
+            --entryIter;
             return *this;
         }
 
         const_iterator operator--(int)
         {
             const_iterator it = *this;
-            qllConstIter--;
+            entryIter--;
             return it;
         }
 
         bool operator ==(const const_iterator &other) const
         {
-            return (qllConstIter == other.qllConstIter);
+            return (entryIter == other.entryIter);
         }
 
         bool operator !=(const const_iterator &other) const
         {
-            return (qllConstIter != other.qllConstIter);
+            return (entryIter != other.entryIter);
         }
     };
 
 private:
+    void rebuildIndex();
 
-    class OMHash : public QHash<Key, OMHashValue >
-    {
-    public:
-        bool operator == (const OMHash &other) const
-        {
-            if (this->size() != other.size()) {
-                return false;
-            }
-
-            if (QHash<Key, OMHashValue >::operator ==(other)) {
-                return true;
-            }
-
-            typename QHash<Key, OMHashValue >::const_iterator it1 = this->constBegin();
-            typename QHash<Key, OMHashValue >::const_iterator it2 = other.constBegin();
-
-            while(it1 != this->end()) {
-                OMHashValue v1 = it1.value();
-                OMHashValue v2 = it2.value();
-
-                if ((v1.first != v2.first) || !oMHashEqualToKey<Key>(it1.key(), it2.key())) {
-                    return false;
-                }
-                ++it1;
-                ++it2;
-            }
-            return true;
-        }
-    };
-
-    typedef typename OMHash::iterator OMHashIterator;
-    typedef typename OMHash::const_iterator OMHashConstIterator;
-
-private:
-    void copy(const OrderedMap<Key, Value> &other);
-
-    OMHash data;
-    std::list<Key> insertOrder;
+    EntryList entries;
+    Index index;
 };
 
 template <typename Key, typename Value>
@@ -395,165 +340,152 @@ OrderedMap<Key, Value>::OrderedMap(std::initializer_list<std::pair<Key, Value> >
 
 
 template <typename Key, typename Value>
-OrderedMap<Key, Value>::OrderedMap(const OrderedMap<Key, Value>& other)
+OrderedMap<Key, Value>::OrderedMap(const OrderedMap<Key, Value>& other) :
+    entries(other.entries)
 {
-    copy(other);
+    rebuildIndex();
 }
 
 #ifdef Q_COMPILER_RVALUE_REFS
+// Moving a std::list keeps iterators to its nodes valid, so the index stays correct.
+// The moved-from index is cleared in case QHash's move left entries behind.
 template <typename Key, typename Value>
-OrderedMap<Key, Value>::OrderedMap(OrderedMap<Key, Value>&& other)
+OrderedMap<Key, Value>::OrderedMap(OrderedMap<Key, Value>&& other) :
+    entries(std::move(other.entries)),
+    index(std::move(other.index))
 {
-    data = std::move(other.data);
-    insertOrder = std::move(other.insertOrder);
+    other.index.clear();
 }
 #endif
 
 template <typename Key, typename Value>
 void OrderedMap<Key, Value>::clear()
 {
-    data.clear();
-    insertOrder.clear();
+    index.clear();
+    entries.clear();
 }
 
 template <typename Key, typename Value>
 bool OrderedMap<Key, Value>::contains(const Key &key) const
 {
-    return data.contains(key);
+    return index.contains(key);
 }
 
 template <typename Key, typename Value>
 int OrderedMap<Key, Value>::count() const
 {
-    return data.count();
+    return index.count();
 }
 
 template <typename Key, typename Value>
 bool OrderedMap<Key, Value>::empty() const
 {
-    return data.empty();
+    return index.empty();
 }
 
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::insert(const Key &key, const Value &value)
 {
-    OMHashIterator it = data.find(key);
+    IndexIterator it = index.find(key);
 
-    if (it == data.end()) {
-        // New key
-        QllIterator ioIter = insertOrder.insert(insertOrder.end(), key);
-        OMHashValue pair(value, ioIter);
-        data.insert(key, pair);
-        return iterator(ioIter, &data);
+    if (it == index.end()) {
+        EntryIterator entryIter = entries.insert(entries.end(), Entry(key, value));
+        index.insert(key, entryIter);
+        return iterator(entryIter);
     }
 
-    OMHashValue pair = it.value();
-    // remove old reference
-    insertOrder.erase(pair.second);
-    // Add new reference
-    QllIterator ioIter = insertOrder.insert(insertOrder.end(), key);
-    pair.first = value;
-    pair.second = ioIter;
-    data.insert(key, pair);
-    return iterator(ioIter, &data);
+    // Existing key: update the value and move its node to the end
+    EntryIterator entryIter = it.value();
+    entryIter->second = value;
+    entries.splice(entries.end(), entries, entryIter);
+    return iterator(entryIter);
 }
 
 template <typename Key, typename Value>
 bool OrderedMap<Key, Value>::isEmpty() const
 {
-    return data.isEmpty();
+    return index.isEmpty();
 }
 
 template<typename Key, typename Value>
 QList<Key> OrderedMap<Key, Value>::keys() const
 {
-#if (QT_VERSION >= 0x050E00)
-    return QList<Key>(insertOrder.begin(), insertOrder.end());
-#else
-    return QList<Key>::fromStdList(insertOrder);
-#endif
+    QList<Key> keys;
+    keys.reserve(index.size());
+    for (EntryConstIterator it = entries.begin(); it != entries.end(); ++it) {
+        keys.append(it->first);
+    }
+    return keys;
 }
 
 template<typename Key, typename Value>
 int OrderedMap<Key, Value>::remove(const Key &key)
 {
-    OMHashIterator it = data.find(key);
-    if (it == data.end()) {
+    IndexIterator it = index.find(key);
+    if (it == index.end()) {
         return 0;
     }
-    OMHashValue pair = it.value();
-    insertOrder.erase(pair.second);
-    data.erase(it);
+    entries.erase(it.value());
+    index.erase(it);
     return 1;
 }
 
 template<typename Key, typename Value>
 int OrderedMap<Key, Value>::size() const
 {
-    return data.size();
+    return index.size();
 }
 
 template<typename Key, typename Value>
-void OrderedMap<Key, Value>::copy(const OrderedMap<Key, Value> &other)
+void OrderedMap<Key, Value>::rebuildIndex()
 {
-    /* Since I'm storing iterators of QLinkedList, I simply cannot make
-     * a trivial copy of the linked list. This is a limitation due to implicit
-     * sharing used in Qt containers, due to which iterator active on one
-     * QLL can change the data of another QLL even after creating a copy.
-     *
-     * Because of this, the old iterators have to be invalidated and new ones
-     * have to be generated.
-     */
-    insertOrder.clear();
-    // Copy hash
-    data = other.data;
-
-    QllConstIterator cit = other.insertOrder.begin();
-    for (; cit != other.insertOrder.end(); ++cit) {
-        Key key = *cit;
-        QllIterator ioIter = insertOrder.insert(insertOrder.end(), key);
-        OMHashIterator it = data.find(key);
-        (*it).second = ioIter;
+    index.clear();
+    index.reserve(int(entries.size()));
+    for (EntryIterator it = entries.begin(); it != entries.end(); ++it) {
+        index.insert(it->first, it);
     }
 }
 
 template<typename Key, typename Value>
 Value OrderedMap<Key, Value>::take(const Key &key)
 {
-    OMHashIterator it = data.find(key);
-    if (it == data.end()) {
+    IndexIterator it = index.find(key);
+    if (it == index.end()) {
         return Value();
     }
-    OMHashValue pair = it.value();
-    insertOrder.erase(pair.second);
-    data.erase(it);
-    return pair.first;
+    Value value = it.value()->second;
+    entries.erase(it.value());
+    index.erase(it);
+    return value;
 }
 
 template <typename Key, typename Value>
 Value OrderedMap<Key, Value>::value(const Key &key) const
 {
-    return data.value(key).first;
+    IndexConstIterator it = index.constFind(key);
+    if (it == index.constEnd()) {
+        return Value();
+    }
+    return it.value()->second;
 }
 
 template <typename Key, typename Value>
 Value OrderedMap<Key, Value>::value(const Key &key, const Value &defaultValue) const
 {
-    OMHashConstIterator it = data.constFind(key);
-    if (it == data.end()) {
+    IndexConstIterator it = index.constFind(key);
+    if (it == index.constEnd()) {
         return defaultValue;
     }
-    OMHashValue pair = it.value();
-    return pair.first;
+    return it.value()->second;
 }
 
 template <typename Key, typename Value>
 QList<Value> OrderedMap<Key, Value>::values() const
 {
     QList<Value> values;
-    foreach (const Key &key, insertOrder) {
-        OMHashValue v = data.value(key);
-        values.append(v.first);
+    values.reserve(index.size());
+    for (EntryConstIterator it = entries.begin(); it != entries.end(); ++it) {
+        values.append(it->second);
     }
     return values;
 }
@@ -562,7 +494,8 @@ template <typename Key, typename Value>
 OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(const OrderedMap<Key, Value>& other)
 {
     if (this != &other) {
-        copy(other);
+        entries = other.entries;
+        rebuildIndex();
     }
     return *this;
 }
@@ -572,9 +505,9 @@ template <typename Key, typename Value>
 OrderedMap<Key, Value> & OrderedMap<Key, Value>::operator=(OrderedMap<Key, Value>&& other)
 {
     if (this != &other) {
-        // swap keeps the iterators stored in data paired with their list
-        data.swap(other.data);
-        insertOrder.swap(other.insertOrder);
+        // swap keeps the iterators stored in index paired with their list
+        entries.swap(other.entries);
+        index.swap(other.index);
     }
     return *this;
 }
@@ -584,25 +517,25 @@ template <typename Key, typename Value>
 bool OrderedMap<Key, Value>::operator==(const OrderedMap<Key, Value> &other) const
 {
     // 2 Ordered maps are equal if they have the same contents in the same order
-    return ((data == other.data) && (insertOrder == other.insertOrder));
+    return (index.size() == other.index.size()) && (entries == other.entries);
 }
 
 template <typename Key, typename Value>
 bool OrderedMap<Key, Value>::operator!=(const OrderedMap<Key, Value> &other) const
 {
-    return ((data != other.data) || (insertOrder != other.insertOrder));
+    return !(*this == other);
 }
 
 template <typename Key, typename Value>
 Value& OrderedMap<Key, Value>::operator[](const Key &key)
 {
-    OMHashIterator it = data.find(key);
-    if (it == data.end()) {
-        insert(key, Value());
-        it = data.find(key);
+    IndexIterator it = index.find(key);
+    if (it != index.end()) {
+        return it.value()->second;
     }
-    OMHashValue &pair = it.value();
-    return pair.first;
+    EntryIterator entryIter = entries.insert(entries.end(), Entry(key, Value()));
+    index.insert(key, entryIter);
+    return entryIter->second;
 }
 
 template <typename Key, typename Value>
@@ -614,64 +547,58 @@ const Value OrderedMap<Key, Value>::operator[](const Key &key) const
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::begin()
 {
-    return iterator(insertOrder.begin(), &data);
+    return iterator(entries.begin());
 }
 
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::const_iterator OrderedMap<Key, Value>::begin() const
 {
-    return const_iterator(insertOrder.begin(), &data);
+    return const_iterator(entries.begin());
 }
 
 
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::end()
 {
-    return iterator(insertOrder.end(), &data);
+    return iterator(entries.end());
 }
 
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::const_iterator OrderedMap<Key, Value>::end() const
 {
-    return const_iterator(insertOrder.end(), &data);
+    return const_iterator(entries.end());
 }
 
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::erase(iterator pos)
 {
-    if (pos.qllIter == insertOrder.end()) {
+    if (pos.entryIter == entries.end()) {
         return pos;
     }
-    OMHashIterator hit = data.find(*(pos.qllIter));
-    if (hit == data.end()) {
-        return pos;
-    }
-    data.erase(hit);
-    QllIterator ioIter = insertOrder.erase(pos.qllIter);
-
-    return iterator(ioIter, &data);
+    index.remove(pos.entryIter->first);
+    return iterator(entries.erase(pos.entryIter));
 }
 
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::iterator OrderedMap<Key, Value>::find(const Key& key)
 {
-    OMHashIterator hit = data.find(key);
-    if (hit == data.end()) {
+    IndexIterator it = index.find(key);
+    if (it == index.end()) {
         return end();
     }
 
-    return iterator(hit.value().second, &data);
+    return iterator(it.value());
 }
 
 template <typename Key, typename Value>
 typename OrderedMap<Key, Value>::const_iterator OrderedMap<Key, Value>::find(const Key& key) const
 {
-    OMHashConstIterator hit = data.find(key);
-    if (hit == data.end()) {
+    IndexConstIterator it = index.constFind(key);
+    if (it == index.constEnd()) {
         return end();
     }
 
-    return const_iterator(hit.value().second, &data);
+    return const_iterator(EntryConstIterator(it.value()));
 }
 
 #endif // ORDEREDMAP_H
