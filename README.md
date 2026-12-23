@@ -36,7 +36,7 @@ map["c-key"] = 15;
 // edit some values
 map["a-key"] = 21;
 
-foreach (int value, map.values()) {
+for (int value : map.values()) {
     qDebug() << value;
 }
 
@@ -45,7 +45,7 @@ foreach (int value, map.values()) {
 // > 21
 // > 15
 
-foreach (QString key, map.keys()) {
+for (const QString &key : map.keys()) {
     qDebug() << key << ">" << map[key];
 }
 
@@ -57,10 +57,13 @@ foreach (QString key, map.keys()) {
 
 Requirements
 ============
+- Qt 5.12 or newer, or Qt 6. The tests run in CI on Qt 5.12, 5.15, 6.2 and 6.4.
+- A compiler with C++11 support. Qt 4 is no longer supported.
 - The key type for the <code>OrderedMap</code> **must** provide <code>operator==()</code> and a global hash function called <code>qHash()</code>.
 
 Limitations
 ===========
+- Do not use <code>foreach</code> / <code>Q_FOREACH</code> over an <code>OrderedMap</code>. It copies the whole map first, and Qt 6 warns about it. Use a range-based <code>for</code> loop.
 - OrderedMap currently does NOT support implicit sharing like other Qt containers. A deep-copy will be made whenever copying the container with either copy constructor or assignment operator.
 
 Performance

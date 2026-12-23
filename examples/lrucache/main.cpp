@@ -21,7 +21,7 @@ int main(int argc, char **argv)
     qDebug() << "Initial key order...";
     {
         QDebug deb = qDebug();
-        foreach (int key, lru.keys()) {
+        for (int key : lru.keys()) {
             deb << key;
         }
     }
@@ -44,7 +44,7 @@ int main(int argc, char **argv)
     qDebug() << "Printing all keys...";
     {
         QDebug deb = qDebug();
-        foreach (int key, lru.keys()) {
+        for (int key : lru.keys()) {
             deb << key;
         }
     }
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
     qDebug() << "Printing after refreshing 3...";
     {
         QDebug deb = qDebug();
-        foreach (int key, lru.keys()) {
+        for (int key : lru.keys()) {
             deb << key;
         }
     }
@@ -64,7 +64,7 @@ int main(int argc, char **argv)
     qDebug() << "Printing after refreshing 6...";
     {
         QDebug deb = qDebug();
-        foreach (int key, lru.keys()) {
+        for (int key : lru.keys()) {
             deb << key;
         }
     }
@@ -75,7 +75,7 @@ int main(int argc, char **argv)
     qDebug() << "Printing after reducing capacity to 3...";
     {
         QDebug deb = qDebug();
-        foreach (int key, lru.keys()) {
+        for (int key : lru.keys()) {
             deb << key;
         }
     }
