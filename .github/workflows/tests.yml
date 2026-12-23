@@ -57,4 +57,10 @@ jobs:
           qmake ../tests/functional/functional.pro CONFIG+=console CONFIG+=release CONFIG-=debug_and_release
           nmake
       - name: Run tests
-        run: .\build\functional.exe -o -,txt
+        # QtTest output to stdout does not show in the job log, so use a file
+        run: |
+          .\build\functional.exe -o results.txt,txt
+          $code = $LASTEXITCODE
+          Get-Content results.txt
+          if (-not (Select-String -Quiet -Pattern '^Totals:' results.txt)) { exit 1 }
+          exit $code
