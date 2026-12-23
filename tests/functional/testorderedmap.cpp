@@ -45,6 +45,8 @@ private slots:
     void iterationOrderTest();
     void rangeForTest();
     void iteratorOperatorsTest();
+    void iteratorAndReferenceStabilityTest();
+    void copyIsIndependentTest();
 };
 
 void TestOrderedMap::initializerListCtorTest()
@@ -849,6 +851,64 @@ void TestOrderedMap::iteratorOperatorsTest()
     OrderedMap<int, QString>::ConstIterator cit8(it7);
     QVERIFY(cit8.key() == it7.key());
     QVERIFY(cit8.value() == it7.value());
+}
+
+void TestOrderedMap::iteratorAndReferenceStabilityTest()
+{
+    OrderedMap<QString, QString> om;
+    om.insert(QString("first"), QString("1"));
+    om.insert(QString("kept"), QString("2"));
+
+    OrderedMap<QString, QString>::Iterator it = om.find(QString("kept"));
+    QString &ref = om[QString("kept")];
+
+    // Many inserts make the hash table grow and rehash several times
+    for (int i = 0; i < 10000; i++) {
+        om.insert(QString("other-%1").arg(i), QString::number(i));
+    }
+    QCOMPARE(it.key(), QString("kept"));
+    QCOMPARE(it.value(), QString("2"));
+    QCOMPARE(ref, QString("2"));
+
+    for (int i = 0; i < 10000; i++) {
+        om.remove(QString("other-%1").arg(i));
+    }
+    om.remove(QString("first"));
+    QCOMPARE(it.value(), QString("2"));
+    QCOMPARE(ref, QString("2"));
+
+    // Inserting the same key again moves the entry to the end, in the same node
+    om.insert(QString("last"), QString("3"));
+    om.insert(QString("kept"), QString("4"));
+    QCOMPARE(om.keys(), QList<QString>() << "last" << "kept");
+    QCOMPARE(it.value(), QString("4"));
+    QCOMPARE(ref, QString("4"));
+    QVERIFY(it == om.find(QString("kept")));
+    QVERIFY(it + 1 == om.end());
+
+    ref = QString("5");
+    QCOMPARE(om.value(QString("kept")), QString("5"));
+}
+
+void TestOrderedMap::copyIsIndependentTest()
+{
+    OrderedMap<QString, int> original;
+    original.insert(QString("a"), 1);
+    int &ref = original[QString("a")];
+
+    OrderedMap<QString, int> copy(original);
+    OrderedMap<QString, int> assigned;
+    assigned = original;
+
+    // A write through an old reference must not reach the copies
+    ref = 99;
+    original.insert(QString("b"), 2);
+
+    QCOMPARE(original.value(QString("a")), 99);
+    QCOMPARE(copy.value(QString("a")), 1);
+    QCOMPARE(assigned.value(QString("a")), 1);
+    QCOMPARE(int(copy.size()), 1);
+    QCOMPARE(int(assigned.size()), 1);
 }
 
 QTEST_MAIN(TestOrderedMap)
