@@ -42,6 +42,7 @@
 #include <QHash>
 #include <QList>
 
+#include <cstddef>
 #include <initializer_list>
 #include <iterator>
 #include <list>
@@ -143,6 +144,13 @@ public:
         friend class OrderedMap;
 
     public:
+        // Read by std::iterator_traits, so standard algorithms accept the iterator
+        typedef std::bidirectional_iterator_tag iterator_category;
+        typedef Value value_type;
+        typedef std::ptrdiff_t difference_type;
+        typedef Value *pointer;
+        typedef Value &reference;
+
         iterator() {}
 
         explicit iterator(const EntryIterator &entryIter) :
@@ -161,6 +169,11 @@ public:
         Value & operator*() const
         {
             return value();
+        }
+
+        Value * operator->() const
+        {
+            return &value();
         }
 
         iterator operator+(int i) const
@@ -201,7 +214,7 @@ public:
             return it;
         }
 
-        iterator operator--()
+        iterator& operator--()
         {
             --entryIter;
             return *this;
@@ -231,6 +244,12 @@ public:
         EntryConstIterator entryIter;
 
     public:
+        typedef std::bidirectional_iterator_tag iterator_category;
+        typedef Value value_type;
+        typedef std::ptrdiff_t difference_type;
+        typedef const Value *pointer;
+        typedef const Value &reference;
+
         const_iterator() {}
 
         const_iterator(const iterator &i) :
@@ -252,6 +271,11 @@ public:
         const Value & operator*() const
         {
             return value();
+        }
+
+        const Value * operator->() const
+        {
+            return &value();
         }
 
         const_iterator operator+(int i) const
@@ -292,7 +316,7 @@ public:
             return it;
         }
 
-        const_iterator operator--()
+        const_iterator& operator--()
         {
             --entryIter;
             return *this;
