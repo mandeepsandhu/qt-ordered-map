@@ -71,6 +71,18 @@ qDebug() << it.key();                              // "a-key"
 int total = std::accumulate(map.begin(), map.end(), 0);   // 30
 ```
 
+<code>rbegin()</code> and <code>rend()</code> walk the map from the newest entry to the oldest. A reverse iterator gives the value. To get the key, step back from <code>base()</code>:
+
+```C++
+for (auto rit = map.rbegin(); rit != map.rend(); ++rit) {
+    qDebug() << std::prev(rit.base()).key() << *rit;
+}
+
+// [Output will be]:
+// > "a-key" 20
+// > "z-key" 10
+```
+
 Requirements
 ============
 - Qt 5.12 or newer, or Qt 6. The tests run in CI on Qt 5.12, 5.15, 6.2 and 6.4.
@@ -87,7 +99,7 @@ Copy behaviour
 
 - Every copy is a deep copy. The copy constructor and the copy assignment operator copy all entries, which takes **O(n)** time.
 - A copy is fully independent. A change to one map never affects the other.
-- Moving is cheap. The move constructor and the move assignment operator take **O(1)** time.
+- Moving is cheap. The move constructor and the move assignment operator take **O(1)** time and are <code>noexcept</code>, so a <code>std::vector</code> of maps moves them when it grows.
 
 To avoid copies you do not need:
 
