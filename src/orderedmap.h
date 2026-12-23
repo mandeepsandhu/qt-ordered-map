@@ -307,7 +307,7 @@ private:
     public:
         bool operator == (const OMHash &other) const
         {
-            if (size() != other.size()) {
+            if (this->size() != other.size()) {
                 return false;
             }
 
